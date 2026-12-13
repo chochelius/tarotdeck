@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="TarotDeck: tiradas de tarot personalizadas, ligeras y sin conexión. Cruz Celta, herradura, tres cartas y más." />
+    <meta name="theme-color" content="#120b1e" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23120b1e'/%3E%3Cpath d='M22 6a10 10 0 1 0 4 14A11 11 0 0 1 22 6z' fill='%23d4af37'/%3E%3C/svg%3E" />
+    <title>TarotDeck — Tiradas de tarot personalizadas</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <button id="brand" class="brand" type="button" aria-label="Inicio">
+          <span class="brand-mark" aria-hidden="true">☾</span> TarotDeck
+        </button>
+        <nav class="nav" aria-label="Secciones">
+          <button id="nav-reading" class="nav-btn is-active" type="button">Tirada</button>
+          <button id="nav-journal" class="nav-btn" type="button">Diario</button>
+        </nav>
+      </header>
+      <main id="view" class="view" aria-live="polite"></main>
+      <footer class="foot">
+        Las cartas ofrecen un espejo para la reflexión, no predicciones literales ni consejo profesional.
+      </footer>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

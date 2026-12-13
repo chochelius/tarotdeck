@@ -1,0 +1,19 @@
+{
+  "name": "tarotdeck",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Tiradas de tarot personalizadas — Vite + vanilla JS, lightweight y offline",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/",
+    "fetch-cards": "node scripts/fetch-cards.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0",
+    "sharp": "^0.34.3",
+    "vite": "^7.1.0"
+  }
+}
