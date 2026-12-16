@@ -1,5 +1,5 @@
 import { SPREADS, SPREADS_BY_ID, getVariant } from '../data/spreads.js';
-import { TOPICS, positionsOf, interpretCard, interpretClarifier, synthesize } from '../core/interpret.js';
+import { TOPICS, positionsOf, interpretCard, interpretClarifier, synthesize, buildAIPrompt } from '../core/interpret.js';
 import { createReading, drawClarifier } from '../core/deck.js';
 import { createCardEl, cardBackSVG } from './card.js';
 import { loadSettings, saveSettings, loadJournal, saveReading, deleteReading } from './storage.js';
@@ -13,6 +13,31 @@ function fmtDate(iso, withTime = false) {
   const opts = { day: 'numeric', month: 'long', year: 'numeric' };
   if (withTime) Object.assign(opts, { hour: '2-digit', minute: '2-digit' });
   return d.toLocaleDateString('es-ES', opts);
+}
+
+async function copyText(text) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // contexto no seguro o permiso denegado: fallback abajo
+    }
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try {
+    ok = document.execCommand('copy');
+  } catch {
+    ok = false;
+  }
+  ta.remove();
+  return ok;
 }
 
 function toast(msg) {
@@ -186,6 +211,7 @@ export function renderReading(container, reading, { review = false, onNew }) {
       </div>
       <div class="reading-actions">
         <button type="button" class="btn btn-ghost" id="reveal-all">Revelar todas</button>
+        <button type="button" class="btn btn-ghost" id="copy-prompt">Copiar prompt IA</button>
         <button type="button" class="btn btn-ghost" id="save-reading">Guardar en el diario</button>
         <button type="button" class="btn btn-primary" id="new-reading">Nueva tirada</button>
       </div>
@@ -205,6 +231,11 @@ export function renderReading(container, reading, { review = false, onNew }) {
         <h3>Síntesis de la tirada</h3>
         <ul class="synthesis-list"></ul>
       </div>
+      <details class="prompt-box" id="prompt-box">
+        <summary>Ver / editar prompt para IA</summary>
+        <textarea id="prompt-text" rows="14" spellcheck="false"></textarea>
+        <p class="prompt-hint">Pégalo en tu IA favorita (ChatGPT, Claude, Gemini…). Puedes editarlo antes de copiar.</p>
+      </details>
       <label class="field notes-field">
         <span class="field-label">Tus notas</span>
         <textarea id="notes" rows="3" maxlength="2000" placeholder="¿Qué resonó contigo?">${esc(reading.notes ?? '')}</textarea>
@@ -218,6 +249,13 @@ export function renderReading(container, reading, { review = false, onNew }) {
   const synthesisList = container.querySelector('.synthesis-list');
   const hint = container.querySelector('.interp-hint');
   const notesEl = container.querySelector('#notes');
+  const promptText = container.querySelector('#prompt-text');
+  let promptDirty = false;
+  promptText.value = buildAIPrompt(reading);
+  promptText.addEventListener('input', () => { promptDirty = true; });
+  container.querySelector('#prompt-box').addEventListener('toggle', () => {
+    if (!promptDirty) promptText.value = buildAIPrompt(reading);
+  });
   let board = null;
 
   const flippedKeys = () => new Set(
@@ -245,6 +283,7 @@ export function renderReading(container, reading, { review = false, onNew }) {
         const index = reading.cards.indexOf(entry);
         const item = interpList.querySelector(`.interp-item[data-position-key="${key}"]`);
         item.outerHTML = interpItemHTML(reading, entry, index);
+        if (!promptDirty) promptText.value = buildAIPrompt(reading);
         toast('Carta aclaratoria añadida');
       });
     });
@@ -274,6 +313,10 @@ export function renderReading(container, reading, { review = false, onNew }) {
   container.querySelector('#reveal-all').addEventListener('click', () => {
     if (!board) return;
     board.querySelectorAll('.card3d:not(.is-flipped)').forEach((el) => el.click());
+  });
+  container.querySelector('#copy-prompt').addEventListener('click', async () => {
+    const ok = await copyText(promptText.value);
+    toast(ok ? 'Prompt copiado al portapapeles' : 'No se pudo copiar; abre «Ver / editar prompt» y copia manualmente');
   });
   container.querySelector('#save-reading').addEventListener('click', () => {
     reading.notes = notesEl.value;

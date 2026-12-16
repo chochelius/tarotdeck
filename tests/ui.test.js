@@ -7,6 +7,7 @@ globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.localStorage = dom.window.localStorage;
 globalThis.FormData = dom.window.FormData;
+document.execCommand = () => true;
 let reducedMotion = false;
 window.matchMedia = () => ({ matches: reducedMotion });
 
@@ -15,7 +16,7 @@ const { loadJournal } = await import('../src/ui/storage.js');
 
 const view = document.getElementById('view');
 
-test('flujo completo: configurar → tirar → voltear → interpretar → aclarar → guardar → diario', () => {
+test('flujo completo: configurar → tirar → voltear → interpretar → aclarar → prompt IA → guardar → diario', async () => {
   let drawn = null;
   renderSetup(view, { onDraw: (r) => { drawn = r; } });
 
@@ -46,6 +47,13 @@ test('flujo completo: configurar → tirar → voltear → interpretar → aclar
   clarifyBtn.click();
   assert.ok(view.querySelector('.clarifier'), 'aclaratoria renderizada');
   assert.ok(drawn.cards.some((c) => c.clarifier));
+
+  const promptText = view.querySelector('#prompt-text');
+  assert.ok(promptText.value.includes('¿Cómo evoluciona mi proyecto?'));
+  assert.ok(promptText.value.includes('Aclaratoria:'), 'prompt regenerado con la aclaratoria');
+  view.querySelector('#copy-prompt').click();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.ok([...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('copiado')));
 
   view.querySelector('#notes').value = 'Resonó conmigo.';
   view.querySelector('#save-reading').click();

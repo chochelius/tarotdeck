@@ -165,3 +165,45 @@ export function synthesize(reading) {
 
   return insights;
 }
+
+export function buildAIPrompt(reading) {
+  const spread = SPREADS_BY_ID[reading.spreadId];
+  const variant = getVariant(spread, reading.variantId);
+  const topicName = TOPICS.find((t) => t.id === reading.topic)?.name ?? 'General';
+  const positions = positionsOf(reading);
+  const lines = [
+    'Actúa como una lectora de tarot experimentada, con enfoque simbólico y reflexivo. Interpreta esta tirada para la persona consultante.',
+    '',
+    '## Contexto',
+    `- Consultante: ${reading.name || 'anónimo'}`,
+    `- Pregunta: ${reading.question ? `«${reading.question}»` : 'sin pregunta específica (tirada general)'}`,
+    `- Tema: ${topicName}`,
+    `- Tirada: ${spread.name}${variant.name ? ` (${variant.name})` : ''} · ${reading.cards.length} cartas`,
+    `- Fecha: ${new Date(reading.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}`,
+    `- Mazo: ${reading.majorsOnly ? 'solo Arcanos Mayores (22)' : 'completo (78)'} · cartas invertidas: ${reading.reversals ? 'sí' : 'no'}`,
+    '',
+    '## Cartas por posición',
+  ];
+  reading.cards.forEach((entry, i) => {
+    const p = positions.find((x) => x.key === entry.positionKey);
+    const card = CARDS_BY_ID[entry.cardId];
+    lines.push(`${i + 1}. ${p.label} — ${p.meaning}`);
+    lines.push(`   Carta: ${card.name} (${entry.reversed ? 'invertida' : 'derecha'}). Claves: ${card.kw[entry.reversed ? 'rev' : 'up'].join(', ')}.`);
+    if (entry.clarifier) {
+      const c = CARDS_BY_ID[entry.clarifier.cardId];
+      lines.push(`   Aclaratoria: ${c.name} (${entry.clarifier.reversed ? 'invertida' : 'derecha'}). Claves: ${c.kw[entry.clarifier.reversed ? 'rev' : 'up'].join(', ')}.`);
+    }
+  });
+  lines.push(
+    '',
+    '## Instrucciones',
+    '1. Interpreta cada posición conectando la carta con el significado de su posición y con la pregunta.',
+    '2. Lee las invertidas como energía bloqueada, interiorizada o en revisión, no como cartas "malas".',
+    '3. Cruza posiciones entre sí: tensiones, apoyos y contradicciones (por ejemplo, meta vs resultado).',
+    '4. Si hay carta aclaratoria, léela junto a su carta original.',
+    '5. Cierra con una síntesis de 3 a 5 frases y un consejo práctico y concreto.',
+    '6. Tono cercano y reflexivo, sin fatalismos; el tarot es un espejo para pensar, no una predicción literal ni consejo profesional.',
+    '7. Responde en español: un encabezado por posición y una sección final «Síntesis».',
+  );
+  return lines.join('\n');
+}

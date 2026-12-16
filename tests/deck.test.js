@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { CARDS } from '../src/data/cards.js';
 import { SPREADS } from '../src/data/spreads.js';
 import { buildDeck, createReading, createRng, shuffle, hashString, drawClarifier } from '../src/core/deck.js';
-import { interpretCard, synthesize, positionsOf } from '../src/core/interpret.js';
+import { interpretCard, synthesize, positionsOf, buildAIPrompt } from '../src/core/interpret.js';
 
 test('el mazo tiene 78 cartas únicas: 22 mayores y 56 menores', () => {
   assert.equal(CARDS.length, 78);
@@ -91,4 +91,21 @@ test('synthesize produce insights para todas las tiradas', () => {
 test('hashString es estable', () => {
   assert.equal(hashString('abc'), hashString('abc'));
   assert.notEqual(hashString('abc'), hashString('abd'));
+});
+
+test('buildAIPrompt incluye contexto, cartas por posición, aclaratoria e instrucciones', () => {
+  const reading = createReading({ spreadId: 'celtic', seed: 9, question: '¿Cambio de trabajo?', topic: 'trabajo', name: 'Jorge' });
+  drawClarifier(reading, 'p1');
+  const prompt = buildAIPrompt(reading);
+  assert.ok(prompt.includes('«¿Cambio de trabajo?»'));
+  assert.ok(prompt.includes('Jorge'));
+  assert.ok(prompt.includes('Cruz Celta'));
+  assert.ok(prompt.includes('## Contexto'));
+  assert.ok(prompt.includes('## Instrucciones'));
+  for (const entry of reading.cards) {
+    const card = CARDS.find((c) => c.id === entry.cardId);
+    assert.ok(prompt.includes(card.name), card.name);
+  }
+  assert.ok(prompt.includes('invertida') || prompt.includes('derecha'));
+  assert.ok(prompt.includes('Aclaratoria:'));
 });

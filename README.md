@@ -18,6 +18,7 @@ npm test           # tests del núcleo (node --test)
 - **Mazo de 78 cartas** en español (22 Mayores + 56 Menores), con opción de usar solo Arcanos Mayores.
 - **Cartas invertidas** opcionales y **cartas aclaratorias** por posición.
 - **Interpretación local por reglas**: significado de carta + posición + tema (general/amor/trabajo/dinero/espiritualidad) + síntesis con palo dominante, proporción de Mayores y comparaciones clave entre posiciones.
+- **Prompt para IA externa**: botón «Copiar prompt IA» genera un prompt completo (contexto, pregunta, cartas por posición con orientación y claves, aclaratorias e instrucciones de interpretación) listo para pegar en cualquier IA. Panel «Ver / editar prompt» para revisarlo o ajustarlo antes de copiar; funciona también sin HTTPS (fallback de portapapeles).
 - **Cartas del día deterministas**: misma fecha + nombre → misma carta.
 - **Diario** en localStorage: guarda, revisa, anota y elimina tiradas.
 - **Cartas SVG estilizadas** por defecto (peso casi nulo). Ilustraciones clásicas Rider-Waite-Smith (dominio público, 1909) opcionales:
@@ -38,4 +39,4 @@ Requisitos en GitHub (ya configurados): repo público y Pages con source «GitHu
 
 ## Peso
 
-Build medido: JS 19.9 KB + CSS 3.3 KB + HTML 0.8 KB gzip (≈24 KB total). Las 78 imágenes WebP suman 4.3 MB y solo se descargan (lazy-load) si el usuario activa las ilustraciones.
+Build medido: JS 21.0 KB + CSS 3.4 KB + HTML 0.8 KB gzip (≈25 KB total). Las 78 imágenes WebP suman 4.3 MB y solo se descargan (lazy-load) si el usuario activa las ilustraciones.
