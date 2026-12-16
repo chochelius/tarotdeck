@@ -188,22 +188,30 @@ export function buildAIPrompt(reading) {
     const p = positions.find((x) => x.key === entry.positionKey);
     const card = CARDS_BY_ID[entry.cardId];
     lines.push(`${i + 1}. ${p.label} — ${p.meaning}`);
-    lines.push(`   Carta: ${card.name} (${entry.reversed ? 'invertida' : 'derecha'}). Claves: ${card.kw[entry.reversed ? 'rev' : 'up'].join(', ')}.`);
+    lines.push(`   Carta: ${card.name} (${entry.reversed ? 'invertida' : 'derecha'}, ${cardTag(card)}). Claves: ${card.kw[entry.reversed ? 'rev' : 'up'].join(', ')}.`);
     if (entry.clarifier) {
       const c = CARDS_BY_ID[entry.clarifier.cardId];
-      lines.push(`   Aclaratoria: ${c.name} (${entry.clarifier.reversed ? 'invertida' : 'derecha'}). Claves: ${c.kw[entry.clarifier.reversed ? 'rev' : 'up'].join(', ')}.`);
+      lines.push(`   Aclaratoria: ${c.name} (${entry.clarifier.reversed ? 'invertida' : 'derecha'}, ${cardTag(c)}). Claves: ${c.kw[entry.clarifier.reversed ? 'rev' : 'up'].join(', ')}.`);
     }
   });
   lines.push(
     '',
     '## Instrucciones',
-    '1. Interpreta cada posición conectando la carta con el significado de su posición y con la pregunta.',
-    '2. Lee las invertidas como energía bloqueada, interiorizada o en revisión, no como cartas "malas".',
-    '3. Cruza posiciones entre sí: tensiones, apoyos y contradicciones (por ejemplo, meta vs resultado).',
-    '4. Si hay carta aclaratoria, léela junto a su carta original.',
-    '5. Cierra con una síntesis de 3 a 5 frases y un consejo práctico y concreto.',
-    '6. Tono cercano y reflexivo, sin fatalismos; el tarot es un espejo para pensar, no una predicción literal ni consejo profesional.',
-    '7. Responde en español: un encabezado por posición y una sección final «Síntesis».',
+    '1. Abre con una mirada de conjunto (2-3 frases): composición de la tirada (Arcanos Mayores vs Menores, palo dominante si lo hay, proporción de invertidas) y qué nivel de lectura sugiere (movimientos de fondo vs asuntos cotidianos).',
+    '2. Interpreta cada posición conectando la carta con el significado de su posición y con la pregunta; ancla cada carta en 1-2 detalles concretos de su ilustración Rider-Waite-Smith (gestos, figuras, colores) sin inventar elementos.',
+    '3. Lee las invertidas como energía bloqueada, interiorizada o en revisión que empieza a destrabarse, no como cartas "malas" ni mal presagio.',
+    '4. Incluye una sección «Entre las cartas» con 2-4 cruces nombrados (tensión, apoyo, llave del nudo), por ejemplo impulso vs pausa o meta vs resultado.',
+    '5. Si hay carta aclaratoria, léela junto a su carta original.',
+    '6. Cierra con una sección «Síntesis» de 3 a 5 frases, un consejo práctico y concreto y una pregunta de reflexión para la consultante.',
+    '7. Tono cercano y reflexivo, sin fatalismos; deja claro que el tarot es un espejo simbólico para pensar, no una predicción literal ni consejo profesional.',
+    '8. Extensión: 80-120 palabras por posición en tiradas de hasta 6 cartas; 50-80 en tiradas de 7 o más. Encabezado por posición con nombre de carta y orientación.',
+    '9. Responde en español.',
   );
   return lines.join('\n');
+}
+
+function cardTag(card) {
+  return card.arcana === 'major'
+    ? `Arcano Mayor ${card.number}`
+    : `${SUITS[card.suit].name} · ${SUITS[card.suit].element}`;
 }

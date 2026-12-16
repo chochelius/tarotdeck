@@ -108,4 +108,12 @@ test('buildAIPrompt incluye contexto, cartas por posición, aclaratoria e instru
   }
   assert.ok(prompt.includes('invertida') || prompt.includes('derecha'));
   assert.ok(prompt.includes('Aclaratoria:'));
+  assert.ok(prompt.includes('Entre las cartas'));
+  assert.ok(prompt.includes('Rider-Waite-Smith'));
+  assert.ok(prompt.includes('«Síntesis»'));
+  for (const entry of reading.cards) {
+    const card = CARDS.find((c) => c.id === entry.cardId);
+    if (card.arcana === 'major') assert.ok(prompt.includes(`Arcano Mayor ${card.number}`), card.name);
+    else assert.ok(prompt.includes(card.suit === 'wands' ? 'Bastos' : card.suit === 'cups' ? 'Copas' : card.suit === 'swords' ? 'Espadas' : 'Oros'), card.name);
+  }
 });
