@@ -44,7 +44,7 @@ El código fuente vive en `main` y el build compilado (`dist/`) se publica direc
 npm run deploy
 ```
 
-Ese comando corre `npm test`, compila `dist/` con `base: './'` (relativo, así que el sitio funciona bajo el subpath del repo sin configuración extra; en desarrollo se mantiene `/` y `server.host: true`), añade `.nojekyll` y hace push directo a `origin/gh-pages`. En GitHub Pages el source apunta a la rama `gh-pages` (`/`). También se conserva `.github/workflows/deploy.yml` para disparo manual (`workflow_dispatch`) si se vuelve al modo «GitHub Actions».
+Ese comando corre `npm test`, compila `dist/` con `base: './'` (relativo, así que el sitio funciona bajo el subpath del repo sin configuración extra; en desarrollo se mantiene `/` y `server.host: true`), añade `.nojekyll` y hace push directo a `origin/gh-pages`. En GitHub Pages el source apunta a la rama `gh-pages` (`/`).
 
 ## Peso
 
