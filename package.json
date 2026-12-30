@@ -6,7 +6,7 @@
   "description": "Tiradas de tarot personalizadas — Vite + vanilla JS, lightweight y offline",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/sync-root.mjs",
     "preview": "vite preview",
     "deploy": "node scripts/deploy.mjs",
     "test": "node --test",

@@ -7,9 +7,9 @@ Tiradas de tarot personalizadas. Vite + vanilla JavaScript, sin frameworks, ligh
 ```bash
 npm install
 npm run dev        # desarrollo
-npm run build      # producción (dist/)
+npm run build      # compila dist/ y actualiza el sitio estático en la raíz
 npm run preview    # sirve el build
-npm run deploy     # tests + build + push directo a gh-pages
+npm run deploy     # tests + build + push de dist/ a gh-pages (respaldo)
 npm test           # tests del núcleo (node --test)
 ```
 
@@ -38,13 +38,13 @@ npm run fetch-marseille  # descarga solo Tarot de Marsella → public/cards-mars
 
 Sitio publicado: **https://chochelius.github.io/tarotdeck/**
 
-El código fuente vive en `main` y el build compilado (`dist/`) se publica directamente en la rama `gh-pages` ejecutando:
+El código fuente vive en `src/` (con plantilla de entrada `app.html`), y `npm run build` compila a `dist/` y sincroniza la versión estática (`index.html`, `assets/`, `cards/`, `cards-marseille/` y `.nojekyll`) directamente en la raíz de `main`:
 
 ```bash
-npm run deploy
+npm run build
 ```
 
-Ese comando corre `npm test`, compila `dist/` con `base: './'` (relativo, así que el sitio funciona bajo el subpath del repo sin configuración extra; en desarrollo se mantiene `/` y `server.host: true`), añade `.nojekyll` y hace push directo a `origin/gh-pages`. En GitHub Pages el source apunta a la rama `gh-pages` (`/`).
+Al cambiar archivos en `src/`, ejecuta `npm run build` antes de hacer commit y push a `main`. En GitHub Pages el source apunta a la rama `main` (`/`). Opcionalmente, `npm run deploy` actualiza también la rama `gh-pages` como respaldo.
 
 ## Peso
 
