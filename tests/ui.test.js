@@ -12,7 +12,7 @@ let reducedMotion = false;
 window.matchMedia = () => ({ matches: reducedMotion });
 
 const { renderSetup, renderReading, renderJournal } = await import('../src/ui/views.js');
-const { loadJournal } = await import('../src/ui/storage.js');
+const { loadJournal, loadSettings } = await import('../src/ui/storage.js');
 
 const view = document.getElementById('view');
 
@@ -113,4 +113,59 @@ test('revelar todas voltea las cartas pendientes en modo interactivo', async () 
   view.querySelector('#reveal-all').click();
   assert.ok(cards.every((c) => c.classList.contains('is-flipped')));
   assert.equal(view.querySelectorAll('.interp-item').length, 3);
+  assert.equal(view.querySelector('#reveal-all').hidden, true, 'oculta el botón cuando todas ya están volteadas');
+});
+
+test('selector de mazo Marsella: genera tirada, imágenes cards-marseille, prompt Marsella y diario', () => {
+  localStorage.clear();
+  let drawn = null;
+  renderSetup(view, { onDraw: (r) => { drawn = r; } });
+
+  const form = view.querySelector('#setup-form');
+  assert.equal(form.querySelectorAll('input[name="deck"]').length, 3);
+  form.querySelector('input[name="deck"][value="marseille"]').checked = true;
+  form.dispatchEvent(new window.Event('submit', { cancelable: true }));
+
+  assert.equal(drawn.deck, 'marseille');
+  assert.equal(loadSettings().deck, 'marseille');
+
+  renderReading(view, drawn, { review: true, onNew: () => {} });
+  assert.ok(view.querySelector('.reading-meta').textContent.includes('Tarot de Marsella'));
+  assert.equal(view.querySelector('#reveal-all').hidden, true);
+  const imgs = [...view.querySelectorAll('.card-img')];
+  assert.equal(imgs.length, 3);
+  assert.ok(imgs.every((img) => img.getAttribute('src').includes('cards-marseille/')));
+  assert.ok(view.querySelector('#prompt-text').value.includes('Tarot de Marsella'));
+
+  view.querySelector('#save-reading').click();
+  renderJournal(view, { onOpen: () => {}, onNew: () => {} });
+  assert.ok(view.querySelector('.journal-meta').textContent.includes('Marsella'));
+  localStorage.clear();
+});
+
+test('loadSettings migra configuración previa con images:true al mazo rws', () => {
+  localStorage.clear();
+  localStorage.setItem('tarotdeck.settings', JSON.stringify({ images: true }));
+  assert.equal(loadSettings().deck, 'rws');
+  localStorage.clear();
+});
+
+test('agotar cartas disponibles al pedir aclaratorias muestra aviso y deshabilita botones', () => {
+  localStorage.clear();
+  let drawn = null;
+  renderSetup(view, { onDraw: (r) => { drawn = r; } });
+  const form = view.querySelector('#setup-form');
+  form.querySelector('input[name="spread"][value="year"]').checked = true;
+  form.elements.majorsOnly.checked = true;
+  form.dispatchEvent(new window.Event('submit', { cancelable: true }));
+
+  renderReading(view, drawn, { review: true, onNew: () => {} });
+  for (let i = 0; i < 10; i++) {
+    view.querySelector('.clarify-btn').click();
+  }
+  const remaining = view.querySelector('.clarify-btn');
+  assert.ok(remaining, 'aún quedan posiciones sin aclaratoria');
+  remaining.click();
+  assert.ok([...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('No quedan cartas')));
+  assert.ok([...view.querySelectorAll('.clarify-btn')].every((b) => b.disabled));
 });

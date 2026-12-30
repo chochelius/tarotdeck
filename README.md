@@ -21,13 +21,17 @@ npm test           # tests del núcleo (node --test)
 - **Prompt para IA externa**: botón «Copiar prompt IA» genera un prompt completo (contexto, pregunta, cartas por posición con orientación y claves, aclaratorias e instrucciones de interpretación) listo para pegar en cualquier IA. Panel «Ver / editar prompt» para revisarlo o ajustarlo antes de copiar; funciona también sin HTTPS (fallback de portapapeles).
 - **Cartas del día deterministas**: misma fecha + nombre → misma carta.
 - **Diario** en localStorage: guarda, revisa, anota y elimina tiradas.
-- **Cartas SVG estilizadas** por defecto (peso casi nulo). Ilustraciones clásicas Rider-Waite-Smith (dominio público, 1909) opcionales:
+- **3 mazos a elegir**:
+  - **SVG minimalista** por defecto (peso casi nulo, tradición Rider-Waite-Smith).
+  - **Rider-Waite-Smith (1909)** (ilustraciones clásicas de dominio público en `public/cards/*.webp`, con lazy-load).
+  - **Tarot de Marsella (Jean Dodal, 1701)** (ilustraciones históricas de dominio público en `public/cards-marseille/*.webp`, numeración VIII La Justicia / XI La Fuerza, nombres tradicionales y prompt IA adaptado a iconografía de Marsella + numerología de palos).
 
 ```bash
-npm run fetch-cards   # descarga 78 imágenes de Wikimedia Commons → public/cards/*.webp
+npm run fetch-cards      # descarga las imágenes que falten de ambos mazos desde Wikimedia Commons
+npm run fetch-marseille  # descarga solo Tarot de Marsella → public/cards-marseille/*.webp
 ```
 
-  Con el toggle «Ilustraciones clásicas» activo se cargan con lazy-load; si faltan, la app usa las SVG.
+  Las imágenes se cargan con lazy-load solo al usar el mazo correspondiente; si falta alguna, la app cae automáticamente a las cartas SVG (conservando la tradición elegida).
 
 ## Despliegue en GitHub Pages
 

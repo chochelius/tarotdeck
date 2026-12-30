@@ -1,3 +1,4 @@
+import { DECKS, DECKS_BY_ID, ROMAN, isMarseille } from '../data/cards.js';
 import { SPREADS, SPREADS_BY_ID, getVariant } from '../data/spreads.js';
 import { TOPICS, positionsOf, interpretCard, interpretClarifier, synthesize, buildAIPrompt } from '../core/interpret.js';
 import { createReading, drawClarifier } from '../core/deck.js';
@@ -78,7 +79,7 @@ export function renderSetup(container, { onDraw }) {
         <div class="spread-options">
           ${SPREADS.map((s, i) => `
             <label class="spread-option">
-              <input type="radio" name="spread" value="${s.id}"${i === 1 ? ' checked' : ''}>
+              <input class="visually-hidden" type="radio" name="spread" value="${s.id}"${i === 1 ? ' checked' : ''}>
               <span class="spread-card">
                 <span class="spread-head"><strong>${s.name}</strong><span class="spread-count">${s.count} ${s.count === 1 ? 'carta' : 'cartas'}</span></span>
                 <span class="spread-desc">${s.description}</span>
@@ -92,11 +93,23 @@ export function renderSetup(container, { onDraw }) {
           ${SPREADS_BY_ID.three.variants.map((v) => `<option value="${v.id}">${v.name}</option>`).join('')}
         </select>
       </label>
+      <fieldset class="deck-picker">
+        <legend class="field-label">Mazo e ilustraciones</legend>
+        <div class="deck-options">
+          ${DECKS.map((d) => `
+            <label class="deck-option">
+              <input class="visually-hidden" type="radio" name="deck" value="${d.id}"${d.id === settings.deck ? ' checked' : ''}>
+              <span class="spread-card">
+                <span class="spread-head"><strong>${d.name}</strong></span>
+                <span class="spread-desc">${d.description}</span>
+              </span>
+            </label>`).join('')}
+        </div>
+      </fieldset>
       <fieldset class="options">
         <legend class="field-label">Opciones</legend>
         <label class="check"><input type="checkbox" name="reversals"${settings.reversals ? ' checked' : ''}><span>Cartas invertidas</span></label>
         <label class="check"><input type="checkbox" name="majorsOnly"${settings.majorsOnly ? ' checked' : ''}><span>Solo Arcanos Mayores (22)</span></label>
-        <label class="check"><input type="checkbox" name="images"${settings.images ? ' checked' : ''}><span>Ilustraciones clásicas Rider-Waite <em>(se descargan al usarlas)</em></span></label>
       </fieldset>
       <button type="submit" class="btn btn-primary btn-big">Barajar y tirar</button>
     </form>`;
@@ -117,7 +130,7 @@ export function renderSetup(container, { onDraw }) {
       topic: fd.get('topic'),
       majorsOnly: fd.get('majorsOnly') === 'on',
       reversals: fd.get('reversals') === 'on',
-      images: fd.get('images') === 'on',
+      deck: DECKS_BY_ID[fd.get('deck')] ? fd.get('deck') : 'svg',
     };
     saveSettings(next);
     const reading = createReading({
@@ -126,6 +139,7 @@ export function renderSetup(container, { onDraw }) {
       question: fd.get('question') ?? '',
       topic: next.topic,
       name: next.name,
+      deck: next.deck,
       majorsOnly: next.majorsOnly,
       reversals: next.reversals,
     });
@@ -133,7 +147,7 @@ export function renderSetup(container, { onDraw }) {
   });
 }
 
-function buildBoard(reading, { images, animate, faceUp, onFlip }) {
+function buildBoard(reading, { deck, animate, faceUp, onFlip }) {
   const spread = SPREADS_BY_ID[reading.spreadId];
   const positions = positionsOf(reading);
   const board = document.createElement('div');
@@ -159,7 +173,7 @@ function buildBoard(reading, { images, animate, faceUp, onFlip }) {
     const el = createCardEl(entry, {
       index: i,
       faceUp,
-      images,
+      deck,
       animate,
       label: `${i + 1} · ${position.label}`,
       onFlip,
@@ -170,15 +184,22 @@ function buildBoard(reading, { images, animate, faceUp, onFlip }) {
   return board;
 }
 
-function interpItemHTML(reading, entry, index) {
+function cardDisplayName(card, deckId) {
+  if (card.arcana === 'major' && isMarseille(deckId)) {
+    return card.unnumbered ? card.name : `${ROMAN[card.number]} · ${card.name}`;
+  }
+  return card.name;
+}
+
+function interpItemHTML(reading, entry, index, deckId) {
   const position = positionsOf(reading).find((p) => p.key === entry.positionKey);
-  const { card, reversed, meaning, lens, keywords } = interpretCard(entry.cardId, entry.reversed, position, reading.topic);
+  const { card, reversed, meaning, lens, keywords } = interpretCard(entry.cardId, entry.reversed, position, reading.topic, deckId);
   let clarifierHTML = '';
   if (entry.clarifier) {
-    const c = interpretClarifier(entry.clarifier.cardId, entry.clarifier.reversed);
+    const c = interpretClarifier(entry.clarifier.cardId, entry.clarifier.reversed, deckId);
     clarifierHTML = `
       <div class="clarifier">
-        <span class="clarifier-title">Aclaratoria · ${esc(c.card.name)}${c.reversed ? ' (invertida)' : ''}</span>
+        <span class="clarifier-title">Aclaratoria · ${esc(cardDisplayName(c.card, deckId))}${c.reversed ? ' (invertida)' : ''}</span>
         <p>${esc(c.meaning)}</p>
       </div>`;
   }
@@ -186,7 +207,7 @@ function interpItemHTML(reading, entry, index) {
     <article class="interp-item" data-position-key="${entry.positionKey}">
       <header class="interp-head">
         <span class="interp-pos">${index + 1} · ${esc(position.label)}</span>
-        <span class="interp-card${reversed ? ' is-rev' : ''}">${esc(card.name)}${reversed ? ' ⟲ invertida' : ''}</span>
+        <span class="interp-card${reversed ? ' is-rev' : ''}">${esc(cardDisplayName(card, deckId))}${reversed ? ' ⟲ invertida' : ''}</span>
       </header>
       <p class="interp-kw">${keywords.map(esc).join(' · ')}</p>
       <p class="interp-text">${esc(meaning)} ${esc(lens)}</p>
@@ -197,6 +218,8 @@ function interpItemHTML(reading, entry, index) {
 
 export function renderReading(container, reading, { review = false, onNew }) {
   const settings = loadSettings();
+  const deckId = DECKS_BY_ID[reading.deck] ? reading.deck : (settings.deck === 'rws' ? 'rws' : 'svg');
+  const deckInfo = DECKS_BY_ID[deckId];
   const spread = SPREADS_BY_ID[reading.spreadId];
   const variant = getVariant(spread, reading.variantId);
   const topicName = TOPICS.find((t) => t.id === reading.topic)?.name ?? 'General';
@@ -205,12 +228,12 @@ export function renderReading(container, reading, { review = false, onNew }) {
     <section class="reading-head">
       <div>
         <h1>${esc(spread.name)}${variant.name ? ` · ${esc(variant.name)}` : ''}</h1>
-        <p class="reading-meta">${fmtDate(reading.date, true)} · ${esc(topicName)}${reading.name ? ` · ${esc(reading.name)}` : ''}${reading.majorsOnly ? ' · solo Mayores' : ''}</p>
+        <p class="reading-meta">${fmtDate(reading.date, true)} · ${esc(topicName)}${reading.name ? ` · ${esc(reading.name)}` : ''}${isMarseille(deckId) ? ` · ${esc(deckInfo.name)}` : ''}${reading.majorsOnly ? ' · solo Mayores' : ''}</p>
         ${reading.question ? `<p class="reading-question">«${esc(reading.question)}»</p>` : ''}
         ${spread.id === 'daily' ? '<p class="reading-note">Tu carta de hoy es la misma durante todo el día.</p>' : ''}
       </div>
       <div class="reading-actions">
-        <button type="button" class="btn btn-ghost" id="reveal-all">Revelar todas</button>
+        <button type="button" class="btn btn-ghost" id="reveal-all"${review ? ' hidden' : ''}>Revelar todas</button>
         <button type="button" class="btn btn-ghost" id="copy-prompt">Copiar prompt IA</button>
         <button type="button" class="btn btn-ghost" id="save-reading">Guardar en el diario</button>
         <button type="button" class="btn btn-primary" id="new-reading">Nueva tirada</button>
@@ -248,6 +271,7 @@ export function renderReading(container, reading, { review = false, onNew }) {
   const synthesisBox = container.querySelector('.synthesis');
   const synthesisList = container.querySelector('.synthesis-list');
   const hint = container.querySelector('.interp-hint');
+  const revealBtn = container.querySelector('#reveal-all');
   const notesEl = container.querySelector('#notes');
   const promptText = container.querySelector('#prompt-text');
   let promptDirty = false;
@@ -267,9 +291,10 @@ export function renderReading(container, reading, { review = false, onNew }) {
     const items = reading.cards
       .map((entry, i) => ({ entry, i }))
       .filter(({ entry }) => flipped.has(entry.positionKey));
-    interpList.innerHTML = items.map(({ entry, i }) => interpItemHTML(reading, entry, i)).join('');
+    interpList.innerHTML = items.map(({ entry, i }) => interpItemHTML(reading, entry, i, deckId)).join('');
     hint.hidden = items.length > 0;
     const all = flipped.size === reading.cards.length;
+    revealBtn.hidden = all;
     synthesisBox.hidden = !all;
     if (all) {
       synthesisList.innerHTML = synthesize(reading).map((s) => `<li>${esc(s)}</li>`).join('');
@@ -278,11 +303,15 @@ export function renderReading(container, reading, { review = false, onNew }) {
       btn.addEventListener('click', () => {
         const key = btn.dataset.positionKey;
         const clarifier = drawClarifier(reading, key);
-        if (!clarifier) return;
+        if (!clarifier) {
+          toast('No quedan cartas disponibles en el mazo');
+          interpList.querySelectorAll('.clarify-btn').forEach((b) => { b.disabled = true; });
+          return;
+        }
         const entry = reading.cards.find((c) => c.positionKey === key);
         const index = reading.cards.indexOf(entry);
         const item = interpList.querySelector(`.interp-item[data-position-key="${key}"]`);
-        item.outerHTML = interpItemHTML(reading, entry, index);
+        item.outerHTML = interpItemHTML(reading, entry, index, deckId);
         if (!promptDirty) promptText.value = buildAIPrompt(reading);
         toast('Carta aclaratoria añadida');
       });
@@ -293,7 +322,7 @@ export function renderReading(container, reading, { review = false, onNew }) {
     pile.hidden = true;
     boardWrap.hidden = false;
     board = buildBoard(reading, {
-      images: settings.images,
+      deck: deckId,
       animate: !review && !reducedMotion(),
       faceUp: review,
       onFlip: updateInterp,
@@ -306,11 +335,11 @@ export function renderReading(container, reading, { review = false, onNew }) {
     showBoard();
   } else {
     setTimeout(() => {
-      if (container.isConnected) showBoard();
+      if (boardWrap.isConnected) showBoard();
     }, 1000);
   }
 
-  container.querySelector('#reveal-all').addEventListener('click', () => {
+  revealBtn.addEventListener('click', () => {
     if (!board) return;
     board.querySelectorAll('.card3d:not(.is-flipped)').forEach((el) => el.click());
   });
@@ -345,7 +374,7 @@ export function renderJournal(container, { onOpen, onNew }) {
           <li class="journal-item" data-id="${esc(r.id)}">
             <div class="journal-info">
               <strong>${esc(spread?.name ?? r.spreadId)}</strong>
-              <span class="journal-meta">${fmtDate(r.date, true)} · ${r.cards.length} cartas</span>
+              <span class="journal-meta">${fmtDate(r.date, true)} · ${r.cards.length} cartas${isMarseille(r.deck) ? ' · Marsella' : ''}</span>
               ${r.question ? `<span class="journal-question">«${esc(r.question)}»</span>` : ''}
             </div>
             <div class="journal-actions">

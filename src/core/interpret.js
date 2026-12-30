@@ -1,4 +1,4 @@
-import { CARDS_BY_ID, SUITS } from '../data/cards.js';
+import { CARDS_BY_ID, SUITS, ROMAN, isMarseille, cardForDeck } from '../data/cards.js';
 import { SPREADS_BY_ID, getVariant } from '../data/spreads.js';
 
 export const TOPICS = [
@@ -60,15 +60,15 @@ export function toneOf(cardId, reversed) {
   return CARDS_BY_ID[cardId].t[reversed ? 1 : 0];
 }
 
-export function interpretCard(cardId, reversed, position, topic) {
-  const card = CARDS_BY_ID[cardId];
+export function interpretCard(cardId, reversed, position, topic, deckId = 'svg') {
+  const card = cardForDeck(cardId, deckId);
   const meaning = card.meaning[reversed ? 'rev' : 'up'];
   const lens = FRAMING[topic]?.[card.arcana === 'major' ? 'major' : card.suit] ?? '';
   return { card, reversed, position, meaning, lens, keywords: card.kw[reversed ? 'rev' : 'up'] };
 }
 
-export function interpretClarifier(cardId, reversed) {
-  const card = CARDS_BY_ID[cardId];
+export function interpretClarifier(cardId, reversed, deckId = 'svg') {
+  const card = cardForDeck(cardId, deckId);
   return { card, reversed, meaning: card.meaning[reversed ? 'rev' : 'up'] };
 }
 
@@ -98,7 +98,7 @@ export function synthesize(reading) {
   else insights.push('El clima general es mixto: hay apoyos y desafíos conviviendo; la clave está en cómo los integras.');
 
   const majors = entries.filter((e) => CARDS_BY_ID[e.cardId].arcana === 'major').length;
-  if (n >= 3 && majors / n >= 0.4) {
+  if (!reading.majorsOnly && n >= 3 && majors / n >= 0.4) {
     insights.push(`Predominan los Arcanos Mayores (${majors} de ${n}): fuerzas grandes y lecciones de fondo marcan este momento, más allá de tu control cotidiano.`);
   }
 
@@ -107,10 +107,17 @@ export function synthesize(reading) {
     const s = CARDS_BY_ID[e.cardId].suit;
     if (s) suitCount[s] = (suitCount[s] ?? 0) + 1;
   }
-  const dominant = Object.entries(suitCount).sort((a, b) => b[1] - a[1])[0];
-  if (dominant && dominant[1] >= 2) {
-    const suit = SUITS[dominant[0]];
-    insights.push(`Palo dominante: ${suit.name} (${suit.element}). El tono elemental de la respuesta gira en torno a ${suit.domain}.`);
+  const sortedSuits = Object.entries(suitCount).sort((a, b) => b[1] - a[1]);
+  if (sortedSuits.length > 0 && sortedSuits[0][1] >= 2) {
+    const maxCount = sortedSuits[0][1];
+    const tied = sortedSuits.filter(([, count]) => count === maxCount);
+    if (tied.length === 1) {
+      const suit = SUITS[tied[0][0]];
+      insights.push(`Palo dominante: ${suit.name} (${suit.element}). El tono elemental de la respuesta gira en torno a ${suit.domain}.`);
+    } else {
+      const names = tied.map(([k]) => `${SUITS[k].name} (${SUITS[k].element})`).join(' y ');
+      insights.push(`Equilibrio entre palos dominantes: ${names} comparten peso (${maxCount} cartas cada uno).`);
+    }
   }
 
   const revCount = entries.filter((e) => e.reversed).length;
@@ -171,14 +178,18 @@ export function buildAIPrompt(reading) {
   const variant = getVariant(spread, reading.variantId);
   const topicName = TOPICS.find((t) => t.id === reading.topic)?.name ?? 'General';
   const positions = positionsOf(reading);
+  const marseille = isMarseille(reading.deck);
   const lines = [
-    'Actúa como una lectora de tarot experimentada, con enfoque simbólico y reflexivo. Interpreta esta tirada para la persona consultante.',
+    marseille
+      ? 'Actúa como una lectora experimentada de Tarot de Marsella, con enfoque simbólico, óptico y reflexivo. Interpreta esta tirada para la persona consultante.'
+      : 'Actúa como una lectora de tarot experimentada, con enfoque simbólico y reflexivo. Interpreta esta tirada para la persona consultante.',
     '',
     '## Contexto',
     `- Consultante: ${reading.name || 'anónimo'}`,
     `- Pregunta: ${reading.question ? `«${reading.question}»` : 'sin pregunta específica (tirada general)'}`,
     `- Tema: ${topicName}`,
     `- Tirada: ${spread.name}${variant.name ? ` (${variant.name})` : ''} · ${reading.cards.length} cartas`,
+    `- Tradición: ${marseille ? 'Tarot de Marsella (Jean Dodal, 1701 · VIII La Justicia, XI La Fuerza)' : 'Rider-Waite-Smith'}`,
     `- Fecha: ${new Date(reading.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}`,
     `- Mazo: ${reading.majorsOnly ? 'solo Arcanos Mayores (22)' : 'completo (78)'} · cartas invertidas: ${reading.reversals ? 'sí' : 'no'}`,
     '',
@@ -186,21 +197,25 @@ export function buildAIPrompt(reading) {
   ];
   reading.cards.forEach((entry, i) => {
     const p = positions.find((x) => x.key === entry.positionKey);
-    const card = CARDS_BY_ID[entry.cardId];
+    const card = cardForDeck(entry.cardId, reading.deck);
     lines.push(`${i + 1}. ${p.label} — ${p.meaning}`);
-    lines.push(`   Carta: ${card.name} (${entry.reversed ? 'invertida' : 'derecha'}, ${cardTag(card)}). Claves: ${card.kw[entry.reversed ? 'rev' : 'up'].join(', ')}.`);
+    lines.push(`   Carta: ${card.name} (${entry.reversed ? 'invertida' : 'derecha'}, ${cardTag(card, marseille)}). Claves: ${card.kw[entry.reversed ? 'rev' : 'up'].join(', ')}.`);
     if (entry.clarifier) {
-      const c = CARDS_BY_ID[entry.clarifier.cardId];
-      lines.push(`   Aclaratoria: ${c.name} (${entry.clarifier.reversed ? 'invertida' : 'derecha'}, ${cardTag(c)}). Claves: ${c.kw[entry.clarifier.reversed ? 'rev' : 'up'].join(', ')}.`);
+      const c = cardForDeck(entry.clarifier.cardId, reading.deck);
+      lines.push(`   Aclaratoria: ${c.name} (${entry.clarifier.reversed ? 'invertida' : 'derecha'}, ${cardTag(c, marseille)}). Claves: ${c.kw[entry.clarifier.reversed ? 'rev' : 'up'].join(', ')}.`);
     }
   });
   lines.push(
     '',
     '## Instrucciones',
     '1. Abre con una mirada de conjunto (2-3 frases): composición de la tirada (Arcanos Mayores vs Menores, palo dominante si lo hay, proporción de invertidas) y qué nivel de lectura sugiere (movimientos de fondo vs asuntos cotidianos).',
-    '2. Interpreta cada posición conectando la carta con el significado de su posición y con la pregunta; ancla cada carta en 1-2 detalles concretos de su ilustración Rider-Waite-Smith (gestos, figuras, colores) sin inventar elementos.',
+    marseille
+      ? '2. Interpreta cada posición conectando la carta con el significado de su posición y con la pregunta: en Arcanos Mayores y cartas de la Corte apóyate en 1-2 detalles concretos de la iconografía de Marsella (posturas, direcciones de mirada, objetos, colores primarios) sin inventar elementos; en los Arcanos Menores numerados (As al 10, no escénicos), construye el sentido combinando la numerología del grado (1 al 10) con la naturaleza del palo (Bastos, Copas, Espadas, Oros).'
+      : '2. Interpreta cada posición conectando la carta con el significado de su posición y con la pregunta; ancla cada carta en 1-2 detalles concretos de su ilustración Rider-Waite-Smith (gestos, figuras, colores) sin inventar elementos.',
     '3. Lee las invertidas como energía bloqueada, interiorizada o en revisión que empieza a destrabarse, no como cartas "malas" ni mal presagio.',
-    '4. Incluye una sección «Entre las cartas» con 2-4 cruces nombrados (tensión, apoyo, llave del nudo), por ejemplo impulso vs pausa o meta vs resultado.',
+    marseille
+      ? '4. Incluye una sección «Entre las cartas» con 2-4 cruces nombrados (miradas que se encuentran o se dan la espalda, tensión, apoyo, llave del nudo), por ejemplo impulso vs pausa o meta vs resultado.'
+      : '4. Incluye una sección «Entre las cartas» con 2-4 cruces nombrados (tensión, apoyo, llave del nudo), por ejemplo impulso vs pausa o meta vs resultado.',
     '5. Si hay carta aclaratoria, léela junto a su carta original.',
     '6. Cierra con una sección «Síntesis» de 3 a 5 frases, un consejo práctico y concreto y una pregunta de reflexión para la consultante.',
     '7. Tono cercano y reflexivo, sin fatalismos; deja claro que el tarot es un espejo simbólico para pensar, no una predicción literal ni consejo profesional.',
@@ -210,8 +225,12 @@ export function buildAIPrompt(reading) {
   return lines.join('\n');
 }
 
-function cardTag(card) {
-  return card.arcana === 'major'
-    ? `Arcano Mayor ${card.number}`
-    : `${SUITS[card.suit].name} · ${SUITS[card.suit].element}`;
+function cardTag(card, marseille = false) {
+  if (card.arcana === 'major') {
+    if (marseille) {
+      return card.unnumbered ? 'Arcano Mayor sin número' : `Arcano Mayor ${ROMAN[card.number]}`;
+    }
+    return `Arcano Mayor ${card.number}`;
+  }
+  return `${SUITS[card.suit].name} · ${SUITS[card.suit].element}`;
 }

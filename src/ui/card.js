@@ -1,7 +1,5 @@
-import { CARDS_BY_ID, SUITS } from '../data/cards.js';
+import { SUITS, ROMAN, DECKS_BY_ID, cardForDeck } from '../data/cards.js';
 import { SUIT_SYMBOLS, COURT_ICONS, PIP_LAYOUTS, MAJOR_MOTIFS, CARD_BACK } from './motifs.js';
-
-const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI'];
 
 function pipMotif(card) {
   const symbol = SUIT_SYMBOLS[card.suit];
@@ -16,16 +14,17 @@ function pipMotif(card) {
     .join('');
 }
 
-export function cardFrontSVG(card) {
-  const num = card.arcana === 'major' ? ROMAN[card.number] : String(card.number);
-  const sub = card.arcana === 'major' ? 'Arcano Mayor' : `${SUITS[card.suit].name} · ${SUITS[card.suit].element}`;
-  const motif = card.arcana === 'major' ? MAJOR_MOTIFS[card.id] : pipMotif(card);
+export function cardFrontSVG(card, deckId = 'svg') {
+  const c = cardForDeck(card, deckId);
+  const num = c.arcana === 'major' ? (c.unnumbered ? '' : ROMAN[c.number]) : String(c.number);
+  const sub = c.arcana === 'major' ? 'Arcano Mayor' : `${SUITS[c.suit].name} · ${SUITS[c.suit].element}`;
+  const motif = c.arcana === 'major' ? MAJOR_MOTIFS[c.id] : pipMotif(c);
   return `<svg viewBox="0 0 200 340" class="card-svg" aria-hidden="true">
     <rect x="2" y="2" width="196" height="336" rx="12" class="card-bg"/>
     <rect x="10" y="10" width="180" height="320" rx="8" class="card-frame"/>
     <text x="100" y="36" class="card-num">${num}</text>
     <g transform="translate(100,162)" class="card-motif">${motif}</g>
-    <text x="100" y="304" class="card-name">${card.name}</text>
+    <text x="100" y="304" class="card-name">${c.name}</text>
     <text x="100" y="322" class="card-sub">${sub}</text>
   </svg>`;
 }
@@ -37,15 +36,24 @@ export function cardBackSVG() {
   </svg>`;
 }
 
-function frontContent(card, images) {
-  if (!images) return cardFrontSVG(card);
+function baseUrl() {
+  try {
+    return import.meta.env.BASE_URL || './';
+  } catch {
+    return './';
+  }
+}
+
+function frontContent(card, deckId) {
+  const imagesDir = DECKS_BY_ID[deckId]?.imagesDir;
+  if (!imagesDir) return cardFrontSVG(card, deckId);
   const img = document.createElement('img');
   img.className = 'card-img';
   img.loading = 'lazy';
   img.alt = '';
-  img.src = `${import.meta.env.BASE_URL}cards/${card.id}.webp`;
+  img.src = `${baseUrl()}${imagesDir}/${card.id}.webp`;
   img.addEventListener('error', () => {
-    img.replaceWith(htmlToNode(cardFrontSVG(card)));
+    img.replaceWith(htmlToNode(cardFrontSVG(card, deckId)));
   }, { once: true });
   return img;
 }
@@ -56,8 +64,9 @@ function htmlToNode(html) {
   return t.content.firstElementChild;
 }
 
-export function createCardEl(entry, { index = 0, faceUp = false, images = false, label = '', animate = true, onFlip = null } = {}) {
-  const card = CARDS_BY_ID[entry.cardId];
+export function createCardEl(entry, { index = 0, faceUp = false, deck = null, images = false, label = '', animate = true, onFlip = null } = {}) {
+  const deckId = deck ?? (images ? 'rws' : 'svg');
+  const card = cardForDeck(entry.cardId, deckId);
   const el = document.createElement('div');
   el.className = 'card3d';
   el.dataset.positionKey = entry.positionKey;
@@ -75,7 +84,7 @@ export function createCardEl(entry, { index = 0, faceUp = false, images = false,
   back.innerHTML = cardBackSVG();
   const front = document.createElement('div');
   front.className = 'card-face card-front';
-  const content = frontContent(card, images);
+  const content = frontContent(card, deckId);
   if (typeof content === 'string') front.innerHTML = content;
   else front.appendChild(content);
   inner.append(back, front);
@@ -102,7 +111,15 @@ export function createCardEl(entry, { index = 0, faceUp = false, images = false,
   };
   el.addEventListener('click', flip);
   el.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      flip();
+    } else if (e.key === ' ') {
+      e.preventDefault();
+    }
+  });
+  el.addEventListener('keyup', (e) => {
+    if (e.key === ' ') {
       e.preventDefault();
       flip();
     }

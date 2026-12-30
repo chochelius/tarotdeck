@@ -9,7 +9,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test",
-    "fetch-cards": "node scripts/fetch-cards.mjs"
+    "fetch-cards": "node scripts/fetch-cards.mjs",
+    "fetch-marseille": "node scripts/fetch-cards.mjs --deck marseille"
   },
   "devDependencies": {
     "jsdom": "^31.3.0",

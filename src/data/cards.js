@@ -171,7 +171,7 @@ const MINOR_DATA = {
 };
 
 const MINORS = Object.entries(MINOR_DATA).flatMap(([suit, rows]) =>
-  rows.map(([up, rev, kwUp, kwRev, tUp, tRev], i) => {
+  rows.map(([up, rev, kwUp, kwRev, t], i) => {
     const number = i + 1;
     return {
       id: `${suit}-${number}`,
@@ -181,10 +181,63 @@ const MINORS = Object.entries(MINOR_DATA).flatMap(([suit, rows]) =>
       suit,
       meaning: { up, rev },
       kw: { up: kwUp, rev: kwRev },
-      t: [tUp, tRev],
+      t,
     };
   }),
 );
 
 export const CARDS = [...MAJORS, ...MINORS];
 export const CARDS_BY_ID = Object.fromEntries(CARDS.map((c) => [c.id, c]));
+
+export const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI'];
+
+export const DECKS = [
+  {
+    id: 'svg',
+    name: 'SVG minimalista',
+    shortName: 'SVG',
+    tradition: 'rws',
+    imagesDir: null,
+    description: 'Cartas vectoriales ligeras · tradición Rider-Waite-Smith.',
+  },
+  {
+    id: 'rws',
+    name: 'Rider-Waite-Smith',
+    shortName: 'Rider-Waite',
+    tradition: 'rws',
+    imagesDir: 'cards',
+    description: 'Ilustraciones clásicas de 1909 (se descargan al usarlas).',
+  },
+  {
+    id: 'marseille',
+    name: 'Tarot de Marsella',
+    shortName: 'Marsella',
+    tradition: 'marseille',
+    imagesDir: 'cards-marseille',
+    description: 'Jean Dodal (1701): VIII La Justicia, XI La Fuerza, nombres clásicos y lectura simbólica.',
+  },
+];
+
+export const DECKS_BY_ID = Object.fromEntries(DECKS.map((d) => [d.id, d]));
+
+export const MARSEILLE_OVERRIDES = {
+  fool: { name: 'El Loco', number: 0, unnumbered: true },
+  'high-priestess': { name: 'La Papisa' },
+  hierophant: { name: 'El Papa' },
+  lovers: { name: 'El Enamorado' },
+  justice: { name: 'La Justicia', number: 8 },
+  strength: { name: 'La Fuerza', number: 11 },
+  death: { name: 'El Arcano sin Nombre' },
+  tower: { name: 'La Casa Dios' },
+};
+
+export function isMarseille(deckId) {
+  return DECKS_BY_ID[deckId]?.tradition === 'marseille';
+}
+
+export function cardForDeck(cardOrId, deckId = 'svg') {
+  const card = typeof cardOrId === 'string' ? CARDS_BY_ID[cardOrId] : cardOrId;
+  if (!card || !isMarseille(deckId)) return card;
+  const ov = MARSEILLE_OVERRIDES[card.id];
+  return ov ? { ...card, ...ov } : card;
+}

@@ -1,3 +1,5 @@
+import { DECKS_BY_ID } from '../data/cards.js';
+
 const SETTINGS_KEY = 'tarotdeck.settings';
 const JOURNAL_KEY = 'tarotdeck.journal';
 
@@ -6,7 +8,7 @@ const DEFAULT_SETTINGS = {
   topic: 'general',
   majorsOnly: false,
   reversals: true,
-  images: false,
+  deck: 'svg',
 };
 
 function read(key, fallback) {
@@ -27,7 +29,11 @@ function write(key, value) {
 }
 
 export function loadSettings() {
-  return { ...DEFAULT_SETTINGS, ...read(SETTINGS_KEY, {}) };
+  const raw = read(SETTINGS_KEY, {});
+  const merged = { ...DEFAULT_SETTINGS, ...raw };
+  if (!raw.deck && raw.images) merged.deck = 'rws';
+  if (!DECKS_BY_ID[merged.deck]) merged.deck = 'svg';
+  return merged;
 }
 
 export function saveSettings(settings) {

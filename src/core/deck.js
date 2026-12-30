@@ -1,4 +1,4 @@
-import { CARDS, CARDS_BY_ID } from '../data/cards.js';
+import { CARDS, DECKS_BY_ID, cardForDeck } from '../data/cards.js';
 import { SPREADS_BY_ID, getVariant } from '../data/spreads.js';
 
 export function hashString(str) {
@@ -47,19 +47,20 @@ export function todayKey(date = new Date()) {
   return `${y}-${m}-${d}`;
 }
 
-export function createReading({ spreadId, variantId = 'default', question = '', topic = 'general', name = '', majorsOnly = false, reversals = true, seed = null, date = new Date() }) {
+export function createReading({ spreadId, variantId = 'default', question = '', topic = 'general', name = '', deck = 'svg', majorsOnly = false, reversals = true, seed = null, date = new Date() }) {
   const spread = SPREADS_BY_ID[spreadId];
   if (!spread) throw new Error(`Tirada desconocida: ${spreadId}`);
   const variant = getVariant(spread, variantId);
+  const deckId = DECKS_BY_ID[deck] ? deck : 'svg';
 
   const isDaily = spreadId === 'daily';
   const finalSeed = seed ?? (isDaily ? hashString(`${todayKey(date)}|${name.trim().toLowerCase()}`) : randomSeed());
   const rng = createRng(finalSeed);
-  const deck = shuffle(buildDeck({ majorsOnly }), rng);
+  const cardsPool = shuffle(buildDeck({ majorsOnly }), rng);
 
   const cards = variant.positions.map((position, i) => ({
     positionKey: position.key,
-    cardId: deck[i].id,
+    cardId: cardsPool[i].id,
     reversed: reversals ? rng() < 0.5 : false,
     clarifier: null,
   }));
@@ -72,6 +73,7 @@ export function createReading({ spreadId, variantId = 'default', question = '', 
     question: question.trim(),
     topic,
     name: name.trim(),
+    deck: deckId,
     majorsOnly,
     reversals,
     seed: finalSeed,
@@ -85,12 +87,13 @@ export function drawClarifier(reading, positionKey) {
   if (!entry || entry.clarifier) return null;
   const used = new Set(reading.cards.flatMap((c) => [c.cardId, c.clarifier?.cardId]).filter(Boolean));
   const pool = buildDeck({ majorsOnly: reading.majorsOnly }).filter((c) => !used.has(c.id));
+  if (pool.length === 0) return null;
   const rng = createRng(randomSeed());
   const card = pool[Math.floor(rng() * pool.length)];
   entry.clarifier = { cardId: card.id, reversed: reading.reversals ? rng() < 0.5 : false };
   return entry.clarifier;
 }
 
-export function cardOf(entry) {
-  return CARDS_BY_ID[entry.cardId];
+export function cardOf(entry, deckId = 'svg') {
+  return cardForDeck(entry.cardId, deckId);
 }
