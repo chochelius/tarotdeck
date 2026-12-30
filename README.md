@@ -9,6 +9,7 @@ npm install
 npm run dev        # desarrollo
 npm run build      # producción (dist/)
 npm run preview    # sirve el build
+npm run deploy     # tests + build + push directo a gh-pages
 npm test           # tests del núcleo (node --test)
 ```
 
@@ -37,9 +38,13 @@ npm run fetch-marseille  # descarga solo Tarot de Marsella → public/cards-mars
 
 Sitio publicado: **https://chochelius.github.io/tarotdeck/**
 
-Cada push a `main` dispara `.github/workflows/deploy.yml`: `npm ci` → tests → build → publicación con `actions/deploy-pages`. El build usa `base: './'` (relativo), así que el sitio funciona bajo el subpath del repo sin configuración extra; en desarrollo se mantiene `/` y el acceso LAN (`server.host: true`).
+El código fuente vive en `main` y el build compilado (`dist/`) se publica directamente en la rama `gh-pages` ejecutando:
 
-Requisitos en GitHub (ya configurados): repo público y Pages con source «GitHub Actions».
+```bash
+npm run deploy
+```
+
+Ese comando corre `npm test`, compila `dist/` con `base: './'` (relativo, así que el sitio funciona bajo el subpath del repo sin configuración extra; en desarrollo se mantiene `/` y `server.host: true`), añade `.nojekyll` y hace push directo a `origin/gh-pages`. En GitHub Pages el source apunta a la rama `gh-pages` (`/`). También se conserva `.github/workflows/deploy.yml` para disparo manual (`workflow_dispatch`) si se vuelve al modo «GitHub Actions».
 
 ## Peso
 

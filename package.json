@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "deploy": "node scripts/deploy.mjs",
     "test": "node --test",
     "fetch-cards": "node scripts/fetch-cards.mjs",
     "fetch-marseille": "node scripts/fetch-cards.mjs --deck marseille"
